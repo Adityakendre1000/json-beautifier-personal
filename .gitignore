@@ -1,0 +1,14 @@
+.env
+.backend-venv/
+.venv/
+data/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.db
+*.db-*
+*.tar
+playwright-report/
+test-results/

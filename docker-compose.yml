@@ -1,0 +1,26 @@
+services:
+  workbench:
+    build: .
+    image: json-workbench:latest
+    container_name: json-workbench
+    ports:
+      - "${WORKBENCH_BIND_ADDRESS:-127.0.0.1}:${WORKBENCH_HOST_PORT:-8080}:8080"
+    environment:
+      WORKBENCH_ALLOWED_HOSTS: "${WORKBENCH_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}"
+      WORKBENCH_MAX_REQUEST_BYTES: "${WORKBENCH_MAX_REQUEST_BYTES:-8388608}"
+    volumes:
+      - json-workbench-data:/app/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    restart: unless-stopped
+    stop_grace_period: 12s
+
+volumes:
+  json-workbench-data:
+    name: json-workbench-data

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <title>JSON Workbench</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to workspace</a>
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" data-icon="code" aria-hidden="true"></span>
+        <span>JSON Workbench</span>
+      </div>
+      <div class="header-actions">
+        <span class="offline"><span></span> Offline ready</span>
+        <button class="icon-button" id="settings-toggle" type="button" aria-label="Settings" title="Settings" data-icon="settings"></button>
+      </div>
+    </header>
+    <div id="workspace" class="workspace">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-heading">
+          <span>Workspace</span>
+          <button class="icon-button" id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="navigation" aria-label="Collapse sidebar" title="Collapse sidebar" data-icon="sidebar"></button>
+        </div>
+        <nav id="navigation" aria-label="Workspace tools">
+          <button type="button" data-view="editor" aria-current="page"><span data-icon="code"></span><span>Editor</span></button>
+          <button type="button" data-view="tree"><span data-icon="tree"></span><span>Tree viewer</span></button>
+          <button type="button" data-view="diff"><span data-icon="diff"></span><span>JSON Diff</span></button>
+          <button type="button" data-view="path"><span data-icon="search"></span><span>JSONPath</span></button>
+          <button type="button" data-view="convert"><span data-icon="convert"></span><span>Convert</span></button>
+          <button type="button" data-view="statistics"><span data-icon="chart"></span><span>Statistics</span></button>
+          <button type="button" data-view="history"><span data-icon="history"></span><span>History</span></button>
+        </nav>
+      </aside>
+      <main id="main" tabindex="-1">
+        <div class="view-heading"><h1 id="view-title">Editor</h1></div>
+        <section id="editor-view" aria-label="JSON editor">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button type="button" class="primary" data-action="beautify"><span data-icon="sparkle"></span>Beautify</button>
+              <button type="button" data-action="minify"><span data-icon="compress"></span>Minify</button>
+              <button type="button" data-action="validate"><span data-icon="check-circle"></span>Validate</button>
+            </div>
+            <div class="toolbar-group toolbar-options">
+              <label for="indent" class="indent-label">Indent</label>
+              <select id="indent" aria-label="Indentation">
+                <option value="1">1 space</option>
+                <option value="2" selected>2 spaces</option>
+                <option value="3">3 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="8">8 spaces</option>
+                <option value="tab">Tabs</option>
+                <option value="custom">Custom</option>
+              </select>
+              <input id="custom-indent" type="number" min="1" max="16" value="2" aria-label="Custom spaces" hidden>
+              <button type="button" class="icon-button layout-button" data-action="layout" aria-label="Switch to stacked layout" title="Switch to stacked layout" data-icon="layout"></button>
+              <details class="action-menu">
+                <summary aria-label="More editor actions" title="More editor actions"><span data-icon="more"></span><span class="sr-only">More editor actions</span></summary>
+                <div class="menu-items">
+                  <button type="button" data-action="sort-asc">Sort keys ascending</button>
+                  <button type="button" data-action="sort-desc">Sort keys descending</button>
+                  <button type="button" data-action="transform">Transformations</button>
+                  <button type="button" data-action="repair">Preview JSON repair</button>
+                  <button type="button" data-action="use-output">Use output as input</button>
+                  <button type="button" data-action="save">Save to history</button>
+                  <button type="button" data-action="wrap-input" aria-pressed="true">Wrap input lines</button>
+                  <button type="button" data-action="wrap-output" aria-pressed="false">Wrap output lines</button>
+                  <button type="button" class="compact-menu-option" data-action="search-input">Search input</button>
+                  <button type="button" class="compact-menu-option" data-action="search-output">Search output</button>
+                  <button type="button" class="compact-menu-option" data-action="clear-input">Clear input</button>
+                  <button type="button" class="compact-menu-option" data-action="clear-output">Clear output</button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div id="panels" class="panels">
+            <section id="input-panel" class="editor-panel" aria-labelledby="input-title">
+              <header class="panel-header">
+                <div class="panel-heading"><span data-icon="file"></span><h2 id="input-title">Input</h2><span class="file-type">JSON</span></div>
+                <div class="panel-actions">
+                  <button type="button" class="icon-button" data-icon="upload" data-action="open" aria-label="Open file" title="Open file"></button>
+                  <button type="button" class="icon-button" data-icon="copy" data-action="copy-input" aria-label="Copy input" title="Copy input"></button>
+                  <button type="button" class="icon-button optional-control" data-icon="search" data-action="search-input" aria-label="Search input" title="Search input"></button>
+                  <button type="button" class="icon-button optional-control" data-icon="trash" data-action="clear-input" aria-label="Clear input" title="Clear input"></button>
+                  <button type="button" class="icon-button" data-icon="expand" data-action="fullscreen-input" aria-label="Fullscreen input" title="Fullscreen input"></button>
+                </div>
+              </header>
+              <div class="editor-body">
+                <div id="input-editor" class="editor-mount"></div>
+                <div id="empty-state" class="empty-state" hidden>
+                  <span>Paste JSON to start</span>
+                  <div><button type="button" data-action="open">Open file</button><button type="button" data-action="example">Load example</button></div>
+                </div>
+              </div>
+              <footer id="input-meta" class="panel-meta"></footer>
+            </section>
+            <div id="splitter" role="separator" aria-label="Resize editors" aria-controls="input-panel output-panel" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0"></div>
+            <section id="output-panel" class="editor-panel" aria-labelledby="output-title">
+              <header class="panel-header">
+                <div class="panel-heading"><span data-icon="output"></span><h2 id="output-title">Output</h2><span class="file-type">JSON</span></div>
+                <div class="panel-actions">
+                  <button type="button" class="icon-button" data-icon="download" data-action="download" aria-label="Download output" title="Download output"></button>
+                  <button type="button" class="icon-button" data-icon="copy" data-action="copy-output" aria-label="Copy output" title="Copy output"></button>
+                  <button type="button" class="icon-button optional-control" data-icon="search" data-action="search-output" aria-label="Search output" title="Search output"></button>
+                  <button type="button" class="icon-button optional-control" data-icon="trash" data-action="clear-output" aria-label="Clear output" title="Clear output"></button>
+                  <button type="button" class="icon-button" data-icon="expand" data-action="fullscreen-output" aria-label="Fullscreen output" title="Fullscreen output"></button>
+                </div>
+              </header>
+              <div class="editor-body"><div id="output-editor" class="editor-mount"></div></div>
+              <footer id="output-meta" class="panel-meta"></footer>
+            </section>
+          </div>
+          <div id="error-message" class="error-message" role="status" hidden></div>
+          <div class="status-bar">
+            <div class="status-items">
+              <span id="validation" role="status"><span data-icon="check-circle"></span><span data-status-text></span></span>
+              <span id="position"></span>
+              <span id="processing" role="status"></span>
+            </div>
+            <div class="status-items" id="privacy-status"><span data-icon="shield"></span><span data-privacy-text>Privacy mode</span></div>
+          </div>
+        </section>
+        <section id="tool-view" aria-labelledby="view-title" hidden></section>
+      </main>
+    </div>
+    <input id="file-input" type="file" accept=".json,.jsonl,.ndjson,.yaml,.yml,.csv,.txt,application/json,text/plain" hidden>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <header class="dialog-header"><h2 id="settings-title">Settings</h2><form method="dialog"><button class="icon-button" aria-label="Close settings" title="Close settings" data-icon="close"></button></form></header>
+      <div id="settings-content"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
