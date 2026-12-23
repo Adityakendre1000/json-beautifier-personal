@@ -30,6 +30,7 @@
           <button type="button" data-view="diff"><span data-icon="diff"></span><span>JSON Diff</span></button>
           <button type="button" data-view="path"><span data-icon="search"></span><span>JSONPath</span></button>
           <button type="button" data-view="convert"><span data-icon="convert"></span><span>Convert</span></button>
+          <button type="button" data-view="helm"><span data-icon="file"></span><span>Helm Templates</span></button>
           <button type="button" data-view="statistics"><span data-icon="chart"></span><span>Statistics</span></button>
           <button type="button" data-view="history"><span data-icon="history"></span><span>History</span></button>
         </nav>
@@ -56,25 +57,28 @@
               </select>
               <input id="custom-indent" type="number" min="1" max="16" value="2" aria-label="Custom spaces" hidden>
               <button type="button" class="icon-button layout-button" data-action="layout" aria-label="Switch to stacked layout" title="Switch to stacked layout" data-icon="layout"></button>
-              <details class="action-menu">
-                <summary aria-label="More editor actions" title="More editor actions"><span data-icon="more"></span><span class="sr-only">More editor actions</span></summary>
-                <div class="menu-items">
-                  <button type="button" data-action="sort-asc">Sort keys ascending</button>
-                  <button type="button" data-action="sort-desc">Sort keys descending</button>
-                  <button type="button" data-action="transform">Transformations</button>
-                  <button type="button" data-action="repair">Preview JSON repair</button>
-                  <button type="button" data-action="use-output">Use output as input</button>
-                  <button type="button" data-action="save">Save to history</button>
-                  <button type="button" data-action="wrap-input" aria-pressed="true">Wrap input lines</button>
-                  <button type="button" data-action="wrap-output" aria-pressed="false">Wrap output lines</button>
-                  <button type="button" class="compact-menu-option" data-action="search-input">Search input</button>
-                  <button type="button" class="compact-menu-option" data-action="search-output">Search output</button>
-                  <button type="button" class="compact-menu-option" data-action="clear-input">Clear input</button>
-                  <button type="button" class="compact-menu-option" data-action="clear-output">Clear output</button>
-                </div>
-              </details>
             </div>
           </div>
+          <div class="editor-actions" role="group" aria-label="JSON operations">
+            <button type="button" data-action="sort-asc" aria-label="Sort keys ascending">Sort keys ↑</button>
+            <button type="button" data-action="sort-desc" aria-label="Sort keys descending">Sort keys ↓</button>
+            <button type="button" data-action="transform">Transformations</button>
+            <button type="button" data-action="repair">Preview repair</button>
+            <button type="button" data-action="use-output">Use output as input</button>
+            <button type="button" data-action="save">Save to history</button>
+          </div>
+          <div class="editor-actions editor-controls" role="group" aria-label="Editor controls">
+            <button type="button" data-action="undo">Undo</button>
+            <button type="button" data-action="redo">Redo</button>
+            <button type="button" data-action="wrap-input" aria-pressed="true">Wrap input</button>
+            <button type="button" data-action="wrap-output" aria-pressed="false">Wrap output</button>
+            <label class="highlight-toggle"><input type="checkbox" id="highlight-errors" checked> Highlight errors</label>
+            <button type="button" class="compact-editor-control" data-action="search-input">Search input</button>
+            <button type="button" class="compact-editor-control" data-action="search-output">Search output</button>
+            <button type="button" class="compact-editor-control" data-action="clear-input">Clear input</button>
+            <button type="button" class="compact-editor-control" data-action="clear-output">Clear output</button>
+          </div>
+          <div id="error-message" class="error-message" role="status" hidden></div>
           <div id="panels" class="panels">
             <section id="input-panel" class="editor-panel" aria-labelledby="input-title">
               <header class="panel-header">
@@ -112,7 +116,6 @@
               <footer id="output-meta" class="panel-meta"></footer>
             </section>
           </div>
-          <div id="error-message" class="error-message" role="status" hidden></div>
           <div class="status-bar">
             <div class="status-items">
               <span id="validation" role="status"><span data-icon="check-circle"></span><span data-status-text></span></span>

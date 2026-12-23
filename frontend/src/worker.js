@@ -7,6 +7,7 @@ self.onmessage = ({ data }) => {
     self.postMessage({ error: {
       message: error.message,
       offset: error.offset,
+      end: error.end,
       line: error.line,
       column: error.column,
     } });

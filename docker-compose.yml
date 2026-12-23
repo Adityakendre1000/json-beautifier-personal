@@ -4,7 +4,7 @@ services:
     image: json-workbench:latest
     container_name: json-workbench
     ports:
-      - "${WORKBENCH_BIND_ADDRESS:-127.0.0.1}:${WORKBENCH_HOST_PORT:-8080}:8080"
+      - "${WORKBENCH_BIND_ADDRESS:-127.0.0.1}:${WORKBENCH_HOST_PORT:-1000}:8080"
     environment:
       WORKBENCH_ALLOWED_HOSTS: "${WORKBENCH_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}"
       WORKBENCH_MAX_REQUEST_BYTES: "${WORKBENCH_MAX_REQUEST_BYTES:-8388608}"

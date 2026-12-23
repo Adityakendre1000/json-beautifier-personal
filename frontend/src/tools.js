@@ -1,4 +1,5 @@
 import { api, button, cancelJob, checkbox, download, element, field, select } from './services.js';
+import { renderHelm } from './helm-view.js';
 
 export const transformationOptions = {
   'sort-asc': 'Sort keys ascending', 'sort-desc': 'Sort keys descending',
@@ -9,7 +10,7 @@ export const transformationOptions = {
   'lines-to-array': 'JSON Lines to array', 'array-to-lines': 'Array to JSON Lines',
 };
 
-const titles = { tree: 'Tree viewer', diff: 'JSON Diff', path: 'JSONPath', convert: 'Convert', statistics: 'Statistics', history: 'History' };
+const titles = { tree: 'Tree viewer', diff: 'JSON Diff', path: 'JSONPath', convert: 'Convert', helm: 'Helm Templates', statistics: 'Statistics', history: 'History' };
 const number = value => Number(value ?? 0).toLocaleString();
 const pathKey = (path, key) => /^[A-Za-z_$][\w$]*$/.test(key) ? path + '.' + key : path + '[' + JSON.stringify(key) + ']';
 const inputField = (placeholder, value = '') => {
@@ -313,7 +314,7 @@ function history({ actions, results }, context) {
   } else list();
 }
 
-const tools = { tree, diff, path: queryTool, convert: conversions, statistics, history };
+const tools = { tree, diff, path: queryTool, convert: conversions, helm: renderHelm, statistics, history };
 let cleanup;
 
 export function renderTool(view, host, context) {

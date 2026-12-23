@@ -9,10 +9,11 @@ export function bytes(text) {
 }
 
 export class JsonError extends Error {
-  constructor(message, source = '', offset = 0) {
+  constructor(message, source = '', offset = 0, end = Math.min(source.length, offset + 1)) {
     super(message)
     this.name = 'JsonError'
     this.offset = offset
+    this.end = end
     const lines = source.slice(0, offset).split(/\r\n|\r|\n/)
     this.line = lines.length
     this.column = lines.at(-1).length + 1
@@ -29,6 +30,7 @@ const numberToken = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y
 const whitespace = /[ \r\n\t]*/y
 const stringToken = /[^"\\\x00-\x1f]+/y
 const hex = /^[\da-fA-F]{4}$/
+const diagnosticToken = /"(?:[^"\\\r\n]|\\[^\r\n])*"?|[^\s{}\[\],:"]+|[^]/uy
 
 export function parse(input, {repair = false} = {}) {
   assertSize(input)
@@ -38,8 +40,12 @@ export function parse(input, {repair = false} = {}) {
   const duplicates = []
   const repairs = []
 
-  function fail(message, offset = position) {
-    throw new JsonError(message, input, offset)
+  function fail(message, offset = position, end) {
+    if (end === undefined) {
+      diagnosticToken.lastIndex = offset
+      end = offset + (diagnosticToken.exec(input)?.[0].length ?? 0)
+    }
+    throw new JsonError(message, input, offset, end)
   }
 
   function skip() {
@@ -59,13 +65,16 @@ export function parse(input, {repair = false} = {}) {
       const escapeOffset = position++
       const escape = input[position++]
       if (escape === 'u') {
-        if (!hex.test(input.slice(position, position + 4))) fail('Expected four hexadecimal digits after \\u.', escapeOffset)
+        if (!hex.test(input.slice(position, position + 4))) {
+          const digits = /^[^"\\\r\n]{0,4}/.exec(input.slice(position, position + 4))[0]
+          fail('Expected four hexadecimal digits after \\u.', escapeOffset, position + digits.length)
+        }
         position += 4
       } else if (!escape || !'"\\/bfnrt'.includes(escape)) {
-        fail('Invalid escape sequence.', escapeOffset)
+        fail('Invalid escape sequence.', escapeOffset, Math.min(input.length, position))
       }
     }
-    fail('Unclosed string.', start)
+    fail('Unclosed string.', start, input.length)
   }
 
   function container(kind, offset, depth) {
@@ -84,7 +93,7 @@ export function parse(input, {repair = false} = {}) {
           const key = JSON.parse(rawKey)
           if (seen.has(key)) {
             duplicateCount++
-            if (duplicates.length < MAX_DIAGNOSTICS) duplicates.push({offset: keyOffset, key})
+            if (duplicates.length < MAX_DIAGNOSTICS) duplicates.push({offset: keyOffset, end: position, key})
           }
           seen.add(key)
           skip()
@@ -130,7 +139,7 @@ export function parse(input, {repair = false} = {}) {
       raw = numberToken.exec(input)?.[0]
       if (!raw) fail('Expected a valid JSON number.')
       position += raw.length
-      if (/[.eE0-9]/.test(input[position] ?? '')) fail('Invalid JSON number.')
+      if (/[.eE0-9]/.test(input[position] ?? '')) fail('Invalid JSON number.', offset)
     } else {
       const literal = {t: 'true', f: 'false', n: 'null'}[char]
       if (!literal || !input.startsWith(literal, position)) {
@@ -147,8 +156,8 @@ export function parse(input, {repair = false} = {}) {
   skip()
   if (position !== input.length) fail('Unexpected content after the JSON value.')
   const positions = diagnosticPositions(input, duplicates)
-  const warnings = duplicates.map(({offset, key}, index) => ({
-    offset,
+  const warnings = duplicates.map(({offset, end, key}, index) => ({
+    offset, end,
     ...positions[index],
     message: `Duplicate property ${JSON.stringify(key.length > 80 ? key.slice(0, 80) + '…' : key)}.`,
   }))

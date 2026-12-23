@@ -3,7 +3,7 @@ import {
   EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter,
   keymap, lineNumbers,
 } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands';
 import {
   HighlightStyle, bracketMatching, foldGutter, foldKeymap, syntaxHighlighting,
 } from '@codemirror/language';
@@ -145,7 +145,8 @@ export function createEditor(parent, {
       return;
     }
     const from = Math.max(0, Math.min(length, positionInEditor(diagnostic.offset)));
-    const to = Math.min(length, from + (diagnostic.length ?? 1));
+    const end = diagnostic.end ?? diagnostic.offset + 1;
+    const to = Math.max(from, Math.min(length, positionInEditor(end)));
     view.dispatch(setDiagnostics(view.state, [{ from, to, message: diagnostic.message, severity: diagnostic.severity ?? 'error' }]));
   }
 
@@ -169,6 +170,8 @@ export function createEditor(parent, {
     },
     setWrap: wrap => view.dispatch({ effects: wrapping.reconfigure(wrap ? EditorView.lineWrapping : []) }),
     search: () => openSearchPanel(view),
+    undo: () => { undo(view); view.focus(); },
+    redo: () => { redo(view); view.focus(); },
     destroy: () => view.destroy(),
   };
 }
@@ -255,13 +258,6 @@ export function initShell() {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && fullscreenButton && !event.defaultPrevented) toggleFullscreen(fullscreenButton);
-  });
-  const menu = document.querySelector('.action-menu');
-  menu.addEventListener('click', event => {
-    if (event.target.closest('button')) menu.open = false;
-  });
-  document.addEventListener('click', event => {
-    if (!menu.contains(event.target)) menu.open = false;
   });
   compact.addEventListener('change', event => {
     isStacked = event.matches;

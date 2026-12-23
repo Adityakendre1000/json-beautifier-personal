@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const example = '{"name":"Aditya","active":true,"skills":["Python","Docker","APIs"],"project":{"name":"JSON Workbench","version":1}}';
 const maxBytes = 10 * 1024 ** 2;
 const storageKey = 'workbench-ui';
-let preferences = { theme: 'dark', indent: '2', custom: 6, eol: 'lf', trailingNewline: false, autoFormat: false, uploadMiB: 10 };
+let preferences = { theme: 'dark', indent: '2', custom: 6, eol: 'lf', trailingNewline: false, autoFormat: false, highlightErrors: true, uploadMiB: 10 };
 try { Object.assign(preferences, JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch { /* Browser storage may be disabled. */ }
 let settings = { privacy_mode: true, history_enabled: false, auto_save: false };
 let settingsAvailable = false;
@@ -16,7 +16,7 @@ let sequence = 0;
 let formatTimer;
 let metadataTimer;
 let lastFormat;
-let errorOffset;
+let diagnostic;
 let outputName = 'output.json';
 let privacyPending = false;
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -75,12 +75,16 @@ function showError(error) {
   panel.dataset.kind = 'error';
   panel.hidden = false;
   panel.replaceChildren(element('span', message));
-  errorOffset = error.offset;
-  if (Number.isInteger(errorOffset)) {
-    input.mark({ offset: errorOffset, message });
-    panel.append(button('Go to error', () => input.locate(errorOffset)));
+  if (Number.isInteger(error.offset)) {
+    diagnostic = { offset: error.offset, end: error.end, message };
+    updateDiagnostic();
+    panel.append(button('Go to error', () => input.locate(diagnostic.offset, preferences.highlightErrors ? diagnostic.end : undefined)));
   }
   writeStatus('1 error', 'error');
+}
+
+function updateDiagnostic() {
+  input.mark(preferences.highlightErrors ? diagnostic : null);
 }
 
 function clearError() {
@@ -88,7 +92,7 @@ function clearError() {
   panel.hidden = true;
   panel.replaceChildren();
   input.mark(null);
-  errorOffset = undefined;
+  diagnostic = undefined;
 }
 
 function showMetadata(name, editor, text) {
@@ -102,7 +106,7 @@ function updateInput(source) {
   cancel.hidden = true;
   $('processing').textContent = '';
   $('error-message').hidden = true;
-  errorOffset = undefined;
+  diagnostic = undefined;
   queueMicrotask(() => input.mark(null));
   $('empty-state').hidden = !!source;
   writeStatus(source ? 'Ready to validate' : 'Waiting for input');
@@ -168,7 +172,8 @@ async function execute(operation, extra = {}, allowSave = true) {
       const warning = warnings[0];
       notes.push(typeof warning === 'string' ? warning : warning.message);
       if (Number.isInteger(warning.offset)) {
-        input.mark({ offset: warning.offset, message: warning.message, severity: 'warning' });
+        diagnostic = { ...warning, severity: 'warning' };
+        updateDiagnostic();
       }
     }
     if (operation === 'minify') {
@@ -212,7 +217,7 @@ function setView(view) {
     if (selected) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
-  const labels = { editor: 'Editor', tree: 'Tree viewer', diff: 'JSON Diff', path: 'JSONPath', convert: 'Convert', statistics: 'Statistics', history: 'History' };
+  const labels = { editor: 'Editor', tree: 'Tree viewer', diff: 'JSON Diff', path: 'JSONPath', convert: 'Convert', helm: 'Helm Templates', statistics: 'Statistics', history: 'History' };
   if ($('view-title')) $('view-title').textContent = labels[view];
   if (view !== 'editor') {
     renderTool(view, $('tool-view'), {
@@ -352,6 +357,7 @@ const actions = {
   },
   'use-output': () => { if (output.get() && confirm('Replace the current input with this output?')) input.set(output.get()); },
   save: () => save(input.get()).catch(error => notify(error.message)),
+  undo: () => input.undo(), redo: () => input.redo(),
   open: () => $('file-input').click(),
   'copy-input': () => copy(input.get()), 'copy-output': () => copy(output.get()),
   download: () => output.get() ? download(output.get(), outputName) : notify('Process a document before exporting output.'),
@@ -363,19 +369,23 @@ const actions = {
   example: () => { input.set(example); execute('beautify', {}, false); },
   'search-input': () => input.search(), 'search-output': () => output.search(),
   'wrap-input': control => toggleWrap('input', input, control), 'wrap-output': control => toggleWrap('output', output, control),
-  'goto-error': () => { if (Number.isInteger(errorOffset)) input.locate(errorOffset); },
 };
 
 document.addEventListener('click', event => {
   const control = event.target.closest('[data-action]');
   if (control && actions[control.dataset.action]) {
     actions[control.dataset.action](control);
-    control.closest('details')?.removeAttribute('open');
   }
   const nav = event.target.closest('[data-view]');
   if (nav) setView(nav.dataset.view);
 });
 $('settings-toggle').addEventListener('click', openSettings);
+$('highlight-errors').checked = preferences.highlightErrors;
+$('highlight-errors').addEventListener('change', event => {
+  preferences.highlightErrors = event.currentTarget.checked;
+  applyPreferences();
+  updateDiagnostic();
+});
 $('indent').value = preferences.indent;
 $('custom-indent').value = preferences.custom;
 $('custom-indent').hidden = preferences.indent !== 'custom';

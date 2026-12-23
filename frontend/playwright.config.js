@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   timeout: 30000,
   use: {
-    baseURL: process.env.WORKBENCH_TEST_URL ?? 'http://127.0.0.1:8080',
+    baseURL: process.env.WORKBENCH_TEST_URL ?? 'http://127.0.0.1:1000',
     launchOptions: process.env.WORKBENCH_BROWSER ? { executablePath: process.env.WORKBENCH_BROWSER } : {},
     acceptDownloads: true,
   },

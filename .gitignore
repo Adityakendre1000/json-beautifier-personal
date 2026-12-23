@@ -1,4 +1,5 @@
 .env
+values.local.yaml
 .backend-venv/
 .venv/
 data/

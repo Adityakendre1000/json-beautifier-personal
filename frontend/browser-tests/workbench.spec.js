@@ -135,3 +135,73 @@ test('opens a large local file and exports the selected line endings', async ({ 
   expect(text.endsWith('}\r\n')).toBe(true);
   expect(text.replaceAll('\r\n', '')).not.toContain('\n');
 });
+
+test('shows the editor actions, selection, and exact toggleable diagnostics', async ({ page }) => {
+  await page.goto('/');
+  await expect(action(page, 'sort-asc')).toBeVisible();
+  await expect(action(page, 'transform')).toBeVisible();
+  await expect(action(page, 'save')).toBeVisible();
+  const input = editor(page, 'input');
+  await input.fill('{"key": nope}');
+  await input.press('ControlOrMeta+a');
+  const selection = page.locator('#input-editor .cm-selectionBackground').first();
+  await expect(selection).toBeVisible();
+  expect(await selection.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgb(41, 71, 115)');
+  await action(page, 'validate').click();
+  const range = input.locator('.cm-lintRange-error');
+  await expect(range).toHaveText('nope');
+  await page.getByLabel('Highlight errors').uncheck();
+  await expect(range).toHaveCount(0);
+  await expect(page.locator('#error-message')).toContainText(/line 1, column/i);
+  await page.getByLabel('Highlight errors').check();
+  await expect(range).toHaveText('nope');
+  await page.getByRole('button', { name: 'Go to error' }).click();
+  await expect(input).toBeFocused();
+  expect(await page.evaluate(() => getSelection().toString())).toBe('nope');
+});
+
+test('substitutes Helm values locally and exports credential-free manifests', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'helm').click();
+  await page.getByRole('button', { name: 'Load example' }).click();
+  const privateFixture = 'private browser fixture';
+  const payloads = [];
+  page.on('request', request => {
+    if (request.postData()?.includes(privateFixture)) payloads.push(request.url());
+  });
+  await page.getByLabel('DB_HOST value', { exact: true }).fill('localhost');
+  await page.getByLabel('Private DB_HOST', { exact: true }).uncheck();
+  await page.getByLabel('db.password value', { exact: true }).fill(privateFixture);
+  await page.getByRole('button', { name: 'Preview JSON' }).click();
+  const preview = page.locator('.helm-preview');
+  await expect(preview).toContainText('localhost');
+  await expect(preview).not.toContainText(privateFixture);
+  await page.getByLabel('Reveal private values').check();
+  await expect(preview).toContainText(privateFixture);
+  await page.getByRole('button', { name: 'Generate Helm template' }).click();
+  await expect(preview).toContainText('kind: Secret');
+  await expect(preview).not.toContainText(privateFixture);
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download example values' }).click();
+  const valuesText = await readFile(await (await exported).path(), 'utf8');
+  expect(JSON.parse(valuesText).workbench.variables['db.password']).toBe('');
+  await page.getByLabel('Private db.password', { exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Generate Helm template' }).click();
+  await expect(preview).toContainText('kind: ConfigMap');
+  await nav(page, 'editor').click();
+  await nav(page, 'helm').click();
+  await expect(page.getByLabel('db.password value', { exact: true })).toHaveValue(privateFixture);
+  await page.getByRole('button', { name: 'Clear all values' }).click();
+  await expect(page.getByLabel('db.password value', { exact: true })).toHaveValue('');
+  await page.locator('input[aria-label="Open local values file"]').setInputFiles({
+    name: 'private-values.yaml',
+    mimeType: 'application/yaml',
+    buffer: Buffer.from('DB_HOST: localhost\ndb:\n  password: "' + privateFixture + '"\n'),
+  });
+  await expect(page.getByLabel('db.password value', { exact: true })).toHaveValue(privateFixture);
+  await expect(page.getByLabel('Private db.password', { exact: true })).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(payloads).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toContain(privateFixture);
+});
